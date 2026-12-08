@@ -21,7 +21,7 @@ REMOTE="devops"
 REMOTE_DIR="/var/www/devops-site/"
 CA_CERT="$HOME/devops.crt"
 SITE_URL="https://devops.local/"
-SERVER_IP="192.168.247.101"
+SERVER_IP="192.168.56.101"
 
 [[ -f "${LOCAL_DIR}index.html" ]] ||
     fail "site/index.html is missing"
