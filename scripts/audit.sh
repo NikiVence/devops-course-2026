@@ -78,6 +78,26 @@ KEY_MODE=$(sudo stat -c '%a' /etc/ssl/private/devops.key) ||
 [[ "$KEY_MODE" == "600" ]] || PERMISSIONS_OK=no
 check "Site and private key permissions" "yes" "$PERMISSIONS_OK"
 
+
+echo "[5] Containerization"
+
+check "Docker active" "active" "$(systemctl is-active docker)"
+
+DB_HEALTH=$(docker inspect -f '{{.State.Health.Status}}' app-db-1 2>/dev/null) || DB_HEALTH=missing
+check "PostgreSQL healthy" "healthy" "$DB_HEALTH"
+
+PORTS_OK=yes
+if SOCKETS=$(sudo ss -H -tln); then
+    BAD_PORTS=$(awk '$4 ~ /:(5000|5432)$/ && $4 !~ /^127[.]0[.]0[.]1:/ {print $4}' <<< "$SOCKETS")
+    [[ -z "$BAD_PORTS" ]] || PORTS_OK=no
+else
+    PORTS_OK=no
+fi
+check "Application and database ports restricted" "yes" "$PORTS_OK"
+
+ENV_MODE=$(stat -c '%a' /home/devops/app/.env 2>/dev/null) || ENV_MODE=missing
+check "Environment file permissions" "600" "$ENV_MODE"
+
 echo "Passed: $PASS; failed: $FAIL"
 if [[ "$FAIL" -eq 0 ]]; then
     exit 0
