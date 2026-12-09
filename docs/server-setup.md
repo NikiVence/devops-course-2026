@@ -224,3 +224,53 @@ HTTPS работает на порту 443, имя devops.local, TLS 1.2 и 1.3.
 срока сертификата и прав сайта и ключа. Порог срока по умолчанию
 составляет 2592000 секунд (30 дней). Для отрицательного испытания
 используется переменная CERT_MIN_SECONDS.
+
+## 9. Контейнеризация
+
+Docker Engine Community 29.10.1 установлен из официального apt-репозитория
+Docker для Ubuntu. Установлены Buildx и Docker Compose v5.8.1.
+Пользователь devops входит в группы sudo и docker.
+Доступ к Docker фактически даёт административные права на сервер.
+
+Исходники: app/ в репозитории devops-course-2026.
+Проект на сервере: /home/devops/app.
+Секреты: /home/devops/app/.env, права 600, владелец devops.
+Файл .env исключён из Git и контекста сборки, создаётся только на сервере.
+При rsync обязательно используется --exclude=.env.
+
+Приложение Flask запускается через Gunicorn от пользователя app.
+Образ: devops-app:1.0; базовый образ python:3.12-slim.
+PostgreSQL: postgres:16-alpine.
+Сервисы app и db соединены сетью app_backend.
+Приложение обращается к базе по имени db.
+Запуск приложения зависит от успешного healthcheck PostgreSQL.
+
+Публикация приложения: 127.0.0.1:5000:5000.
+Порт PostgreSQL не опубликован на хосте.
+Данные PostgreSQL сохраняются в именованном томе app_db_data.
+docker compose down сохраняет том; down -v удаляет данные.
+
+Nginx принимает HTTPS на devops.local.
+Статический сайт остаётся доступен по /.
+location /app/ передаёт запросы на http://127.0.0.1:5000/.
+Передаются Host, X-Real-IP, X-Forwarded-For, X-Forwarded-Proto.
+Завершающий слеш proxy_pass удаляет префикс /app/:
+запрос /app/health становится /health.
+
+Команды запуска:
+cd /home/devops/app
+docker compose up -d --build --wait --wait-timeout 120
+
+Проверки:
+docker compose ps
+curl http://127.0.0.1:5000/health
+bash /home/devops/devops-course-2026/scripts/audit.sh
+
+При остановке приложения Nginx возвращает 502.
+В /var/log/nginx/error.log возникает connect() failed:
+Connection refused while connecting to upstream.
+После запуска приложения ответ восстанавливается до 200.
+
+Аудит содержит 14 проверок. При публикации 5000 на всех адресах
+он возвращает 1; после восстановления loopback — 0.
+Создан снимок VirtualBox 05-docker-compose.
