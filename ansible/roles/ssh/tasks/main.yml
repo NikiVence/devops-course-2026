@@ -50,7 +50,7 @@
 
 - name: Allow management and web ports
   community.general.ufw:
-    rule: allow
+    rule: "{{ 'limit' if item | string == ansible_port | string else 'allow' }}"
     port: "{{ item }}"
     proto: tcp
   loop:

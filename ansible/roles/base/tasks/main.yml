@@ -19,7 +19,12 @@
       - python3-requests
     state: present
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: 604800
+
+- name: Check installed Docker signing key
+  ansible.builtin.stat:
+    path: /etc/apt/keyrings/docker.asc
+  register: docker_key
 
 - name: Add Docker official repository
   ansible.builtin.deb822_repository:
@@ -30,7 +35,7 @@
     suites: "{{ ansible_facts.distribution_release }}"
     components: [stable]
     architectures: [amd64]
-    signed_by: https://download.docker.com/linux/ubuntu/gpg
+    signed_by: "{{ '/etc/apt/keyrings/docker.asc' if docker_key.stat.exists else 'https://download.docker.com/linux/ubuntu/gpg' }}"
     state: present
 
   register: docker_repo
