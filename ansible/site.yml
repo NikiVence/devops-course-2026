@@ -1,0 +1,5 @@
+- name: Configure Ubuntu VM
+  hosts: vm
+  become: true
+  force_handlers: true
+  roles: [base, ssh, nginx, app]

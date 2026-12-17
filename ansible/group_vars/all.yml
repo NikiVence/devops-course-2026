@@ -1,0 +1,5 @@
+app_image: ghcr.io/nikivence/devops-ci-app
+app_tag: "4dbd801b0af4e1c9b3e7675d6a6693e1f12345dc"
+app_container_name: devops-ci-app
+app_internal_port: 5000
+app_host_port: 5000
