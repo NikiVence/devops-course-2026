@@ -1,0 +1,27 @@
+- name: Audit the VM
+  hosts: vm
+  become: true
+  tasks:
+    - name: Read effective SSH settings
+      ansible.builtin.command: sshd -T
+      changed_when: false
+      register: ssh_config
+    - name: Verify SSH settings
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in ssh_config.stdout_lines"
+          - "'permitrootlogin no' in ssh_config.stdout_lines"
+    - name: Inspect container
+      community.docker.docker_container_info:
+        name: "{{ app_container_name }}"
+      register: info
+    - name: Verify running state
+      ansible.builtin.assert:
+        that: [info.exists, info.container.State.Running]
+    - name: Check HTTP
+      ansible.builtin.uri:
+        url: http://127.0.0.1:{{ app_host_port }}/health
+      register: health
+    - name: Validate payload
+      ansible.builtin.assert:
+        that: health.json.status == 'ok'
