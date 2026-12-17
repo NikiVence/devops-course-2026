@@ -274,3 +274,32 @@ Connection refused while connecting to upstream.
 Аудит содержит 14 проверок. При публикации 5000 на всех адресах
 он возвращает 1; после восстановления loopback — 0.
 Создан снимок VirtualBox 05-docker-compose.
+
+## 10. Ansible
+
+Управляющий узел — Ubuntu в WSL. Проект находится в ~/devops-labs/devops-course-2026/ansible.
+Целевой узел — Ubuntu Server 24.04, 192.168.56.101 в сети Host-only, SSH на порту 22.
+На стенде уже существует пользователь devops. В inventory/bootstrap.ini для него
+отключён вход по ключу на стороне клиента, чтобы проверить первичный вход по паролю.
+В inventory/prod.ini используется ключ ~/.ssh/devops_vm. Открытая часть лежит рядом с расширением .pub.
+
+Из корня репозитория выполните следующие команды. Первичный запуск нужен только при подготовке ВМ.
+
+```bash
+ansible-galaxy collection install -r ansible/requirements.yml
+cd ansible
+ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass
+ansible-playbook site.yml
+ansible-playbook verify.yml
+curl -fsS http://192.168.56.101/health
+```
+
+Роль base устанавливает зависимости и Docker CE из официального репозитория.
+Роль ssh устанавливает открытый ключ, проверяет sudoers, отключает вход по паролю
+и разрешает через UFW порты 22 и 80. Роль nginx направляет HTTP на 127.0.0.1:5000.
+Роль app загружает ghcr.io/nikivence/devops-ci-app:4dbd801b0af4e1c9b3e7675d6a6693e1f12345dc,
+запускает devops-ci-app и ждёт JSON с полем status, равным ok, на /health.
+Порт 5000 контейнера опубликован только на loopback. Версию задаёт app_tag в group_vars/all.yml.
+Для обновления можно передать полный SHA через -e app_tag=... . Перед заменой контейнера
+Ansible загружает образ. При ошибке загрузки прежний контейнер продолжает работать.
+verify.yml только читает параметры SSH, состояние контейнера и прямой ответ приложения.
